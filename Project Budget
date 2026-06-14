@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(ProjectBudgetApp());
+
+class ProjectBudgetApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Project Budget',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: BudgetScreen(),
+    );
+  }
+}
+
+class BudgetScreen extends StatefulWidget {
+  @override
+  _BudgetScreenState createState() => _BudgetScreenState();
+}
+
+class _BudgetScreenState extends State<BudgetScreen> {
+  final List<Expense> _expenses = [];
+  final _nameController = TextEditingController();
+  final _amountController = TextEditingController();
+  double _totalBudget = 1000.0;
+
+  void _addExpense() {
+    final name = _nameController.text;
+    final amountText = _amountController.text;
+    if (name.isEmpty || amountText.isEmpty) return;
+
+    final amount = double.tryParse(amountText);
+    if (amount == null || amount <= 0) return;
+
+    setState(() {
+      _expenses.add(Expense(name: name, amount: amount));
+    });
+
+    _nameController.clear();
+    _amountController.clear();
+  }
+
+  double get _totalExpenses {
+    return _expenses.fold(0, (sum, item) => sum + item.amount);
+  }
+
+  double get _remainingBudget {
+    return _totalBudget - _totalExpenses;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Project Budget'),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            Card(
+              elevation: 4,
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  children: [
+                    Text('Total Budget: \$${_totalBudget.toStringAsFixed(2)}',
+                        style: TextStyle(fontSize: 18)),
+                    SizedBox(height: 8),
+                    Text('Total Expenses: \$${_totalExpenses.toStringAsFixed(2)}',
+                        style: TextStyle(fontSize: 16)),
+                    SizedBox(height: 8),
+                    Text('Remaining Budget: \$${_remainingBudget.toStringAsFixed(2)}',
+                        style: TextStyle(
+                            fontSize: 16,
+                            color: _remainingBudget >= 0
+                                ? Colors.green
+                                : Colors.red)),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _nameController,
+                    decoration: InputDecoration(
+                      labelText: 'Expense Name',
+                    ),
+                  ),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _amountController,
+                    decoration: InputDecoration(
+                      labelText: 'Amount',
+                    ),
+                    keyboardType: TextInputType.numberWithOptions(decimal: true),
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(Icons.add),
+                  onPressed: _addExpense,
+                ),
+              ],
+            ),
+            SizedBox(height: 20),
+            Expanded(
+              child: _expenses.isEmpty
+                  ? Center(child: Text('No expenses added yet.'))
+                  : ListView.builder(
+                      itemCount: _expenses.length,
+                      itemBuilder: (ctx, index) {
+                        final expense = _expenses[index];
+                        return ListTile(
+                          title: Text(expense.name),
+                          trailing: Text(
+                              '\$${expense.amount.toStringAsFixed(2)}'),
+                          leading: IconButton(
+                            icon: Icon(Icons.delete, color: Colors.red),
+                            onPressed: () {
+                              setState(() {
+                                _expenses.removeAt(index);
+                              });
+                            },
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class Expense {
+  final String name;
+  final double amount;
+
+  Expense({required this.name, required this.amount});
+}
